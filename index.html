@@ -136,6 +136,40 @@
       align-items: center;
     }
 
+    /* মিনি ব্রাউজার ট্যাব বার */
+    .browser-tab-bar {
+      background: #e2e8f0;
+      padding: 6px 10px 0 10px;
+      border-bottom: 1px solid #cbd5e1;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .browser-tab {
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px 8px 0 0;
+      border: 1px solid #cbd5e1;
+      border-bottom: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 260px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .browser-tab-label {
+      font-size: 0.72rem;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
     textarea#codeEditor {
       flex: 1;
       width: 100%;
@@ -172,7 +206,7 @@
     @media (max-width: 768px) {
       .workspace {
         grid-template-columns: 1fr;
-        grid-template-rows: 340px 340px;
+        grid-template-rows: 340px 360px;
       }
       .pane {
         border-right: none;
@@ -218,6 +252,13 @@
         <span>লাইভ আউটপুট (ব্রাউজার প্রিভিউ)</span>
         <span style="color: var(--success);">● Live</span>
       </div>
+      <div class="browser-tab-bar">
+        <div class="browser-tab" title="এটি আপনার <title> ট্যাগের আউটপুট">
+          <span>🌐</span>
+          <span id="pageTitleDisplay">My First Page</span>
+        </div>
+        <span class="browser-tab-label">&larr; &lt;title&gt; ট্যাব</span>
+      </div>
       <iframe id="previewFrame" title="HTML Output"></iframe>
     </section>
   </main>
@@ -227,12 +268,11 @@
   </footer>
 
   <script>
-    // এই ডেটাবেজ অবজেক্টটি পরবর্তীতে সহজেই আলাদা lessons.json ফাইলে সরিয়ে নেওয়া যাবে
     const LESSONS = [
       {
         id: "basic",
         title: "১. বেসিক স্ট্রাকচার ও হেডিং",
-        note: "বিষয়: <h1> থেকে <h6> হেডিং ট্যাগ, <p> প্যারাগ্রাফ এবং <br> লাইন ব্রেক।",
+        note: "বিষয়: <title> (ব্রাউজার ট্যাব), <h1> থেকে <h6> হেডিং, <p> প্যারাগ্রাফ এবং <br> লাইন ব্রেক।",
         code: `<!DOCTYPE html>
 <html>
 <head>
@@ -253,6 +293,9 @@
         note: "বিষয়: বোর্ড পরীক্ষায় আসা গাণিতিক ও রাসায়নিক সংকেত লেখার জন্য <sup> এবং <sub> ট্যাগের ব্যবহার।",
         code: `<!DOCTYPE html>
 <html>
+<head>
+  <title>Text Formatting</title>
+</head>
 <body>
   <h2>টেক্সট ফরম্যাটিং উদাহরণ</h2>
   <p><b>বোল্ড লেখা</b> এবং <i>ইটালিক লেখা</i> ও <u>আন্ডারলাইন</u></p>
@@ -268,6 +311,9 @@
         note: "বিষয়: Ordered List (<ol>) এবং Unordered List (<ul>)-এর type অ্যাট্রিবিউট।",
         code: `<!DOCTYPE html>
 <html>
+<head>
+  <title>HTML Lists</title>
+</head>
 <body>
   <h3>HSC বিজ্ঞান বিভাগের বিষয়সমূহ (Ordered List):</h3>
   <ol type="A">
@@ -292,6 +338,9 @@
         note: "বিষয়: HSC পরীক্ষার সবচেয়ে গুরুত্বপূর্ণ টপিক — টেবিলের সেল মার্জ করা।",
         code: `<!DOCTYPE html>
 <html>
+<head>
+  <title>HTML Table</title>
+</head>
 <body>
   <h3>শিক্ষার্থীদের ফলাফল (Table Example)</h3>
   <table border="1" cellpadding="8" cellspacing="0">
@@ -321,6 +370,9 @@
         note: "বিষয়: <a> ট্যাগ দিয়ে লিংক তৈরি এবং <img> ট্যাগের alt অ্যাট্রিবিউট।",
         code: `<!DOCTYPE html>
 <html>
+<head>
+  <title>Links and Images</title>
+</head>
 <body>
   <h2>হাইপারলিংক ও ইমেজ</h2>
   <p>ভিজিট করো: 
@@ -337,18 +389,27 @@
     const lessonNote = document.getElementById("lessonNote");
     const codeEditor = document.getElementById("codeEditor");
     const previewFrame = document.getElementById("previewFrame");
+    const pageTitleDisplay = document.getElementById("pageTitleDisplay");
     const runBtn = document.getElementById("runBtn");
     const resetBtn = document.getElementById("resetBtn");
     const copyBtn = document.getElementById("copyBtn");
 
     let currentLesson = LESSONS[0];
 
-    // ড্রপডাউনে লেসন লোড করা
     LESSONS.forEach((lesson, index) => {
       const opt = document.createElement("option");
       opt.value = index;
       opt.textContent = lesson.title;
       lessonSelect.appendChild(opt);
+    });
+
+    previewFrame.addEventListener("load", () => {
+      try {
+        const docTitle = previewFrame.contentDocument?.title?.trim();
+        pageTitleDisplay.textContent = docTitle || "Untitled Page";
+      } catch (err) {
+        pageTitleDisplay.textContent = "Untitled Page";
+      }
     });
 
     function runCode() {
@@ -378,7 +439,6 @@
       setTimeout(() => (copyBtn.textContent = original), 1500);
     });
 
-    // এডিটরে Tab চাপলে ২ স্পেস ইন্ডেন্ট যোগ করা
     codeEditor.addEventListener("keydown", (e) => {
       if (e.key === "Tab") {
         e.preventDefault();
@@ -389,7 +449,6 @@
       }
     });
 
-    // প্রথম লেসন লোড করা
     loadLesson(0);
   </script>
 </body>
