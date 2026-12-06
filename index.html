@@ -165,7 +165,6 @@
       font-size: 0.78rem;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background 0.15s, border-color 0.15s;
     }
 
     .chip:hover, .chip:active {
@@ -174,37 +173,67 @@
       border-color: #38bdf8;
     }
 
+    /* মাল্টি-ট্যাব ব্রাউজার বার */
     .browser-tab-bar {
-      background: #e2e8f0;
-      padding: 6px 10px 0 10px;
-      border-bottom: 1px solid #cbd5e1;
+      background: #cbd5e1;
+      padding: 6px 8px 0 8px;
+      border-bottom: 1px solid #94a3b8;
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
     }
 
     .browser-tab {
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 6px 14px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 6px 10px;
       border-radius: 8px 8px 0 0;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #94a3b8;
       border-bottom: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      max-width: 260px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      max-width: 190px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .browser-tab-label {
-      font-size: 0.72rem;
-      color: #475569;
+    .browser-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .tab-title-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tab-close {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 0.9rem;
+      padding: 0 2px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .tab-close:hover { color: #dc2626; }
+
+    .tab-ext-link {
+      font-size: 0.75rem;
+      color: #0284c7;
+      text-decoration: none;
+      margin-left: auto;
       margin-bottom: 6px;
+      padding: 2px 6px;
+      flex-shrink: 0;
     }
 
     textarea#codeEditor {
@@ -223,12 +252,24 @@
 
     textarea#codeEditor:focus { outline: none; }
 
-    iframe#previewFrame {
+    .preview-stack {
       flex: 1;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .preview-frame {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       border: none;
       background: #ffffff;
+      display: none;
+    }
+
+    .preview-frame.active {
+      display: block;
     }
 
     footer {
@@ -272,7 +313,7 @@
 
   <div class="lesson-bar">
     <div id="lessonNote">লোড হচ্ছে...</div>
-    <div style="color: var(--accent); font-size: 0.82rem;">টিপস: ট্যাগ লিখলে ওপরে সাজেশন আসবে, ট্যাপ করলেই কোড বসে যাবে।</div>
+    <div style="color: var(--accent); font-size: 0.82rem;">টিপস: target="_blank" লিংকে ক্লিক করলে এখানেই নতুন ট্যাব খুলবে।</div>
   </div>
 
   <main class="workspace">
@@ -292,14 +333,16 @@
         <span>লাইভ আউটপুট (ব্রাউজার প্রিভিউ)</span>
         <span style="color: var(--success);">● Live</span>
       </div>
-      <div class="browser-tab-bar">
-        <div class="browser-tab" title="এটি আপনার <title> ট্যাগের আউটপুট">
+      <div class="browser-tab-bar" id="browserTabBar">
+        <div class="browser-tab active" id="mainTabBtn" title="এটি আপনার <title> ট্যাগের আউটপুট">
           <span>🌐</span>
-          <span id="pageTitleDisplay">My First Page</span>
+          <span class="tab-title-text" id="pageTitleDisplay">My First Page</span>
         </div>
-        <span class="browser-tab-label">&larr; &lt;title&gt; ট্যাব</span>
+        <a href="#" target="_blank" id="extOpenBtn" class="tab-ext-link" style="display: none;">বাইরে খুলুন ↗</a>
       </div>
-      <iframe id="previewFrame" title="HTML Output"></iframe>
+      <div class="preview-stack" id="previewStack">
+        <iframe id="previewFrame" class="preview-frame active" title="HTML Output"></iframe>
+      </div>
     </section>
   </main>
 
@@ -415,8 +458,11 @@
 </head>
 <body>
   <h2>হাইপারলিংক ও ইমেজ</h2>
-  <p>ভিজিট করো: 
-    <a href="https://www.google.com" target="_blank">গুগল সার্চ</a>
+  <p>নতুন ট্যাবে খুলুন: 
+    <a href="https://example.com" target="_blank">Example সাইট (_blank)</a>
+  </p>
+  <p>একই ট্যাবে খুলুন: 
+    <a href="https://example.com" target="_self">Example সাইট (_self)</a>
   </p>
   <p>ছবি দেখানোর ট্যাগ (images ফোল্ডারে ছবি রাখলে src="images/flower.jpg" দিলেই হবে):</p>
   <img src="https://via.placeholder.com/240x100?text=Success+Byte+Academy" alt="Academy Banner">
@@ -510,6 +556,10 @@
     const lessonNote = document.getElementById("lessonNote");
     const codeEditor = document.getElementById("codeEditor");
     const previewFrame = document.getElementById("previewFrame");
+    const previewStack = document.getElementById("previewStack");
+    const browserTabBar = document.getElementById("browserTabBar");
+    const mainTabBtn = document.getElementById("mainTabBtn");
+    const extOpenBtn = document.getElementById("extOpenBtn");
     const pageTitleDisplay = document.getElementById("pageTitleDisplay");
     const suggestionBar = document.getElementById("suggestionBar");
     const runBtn = document.getElementById("runBtn");
@@ -526,10 +576,93 @@
       lessonSelect.appendChild(opt);
     });
 
+    function activateTab(tabEl, frameEl, externalUrl) {
+      browserTabBar.querySelectorAll(".browser-tab").forEach(t => t.classList.remove("active"));
+      previewStack.querySelectorAll(".preview-frame").forEach(f => f.classList.remove("active"));
+      tabEl.classList.add("active");
+      frameEl.classList.add("active");
+
+      if (externalUrl) {
+        extOpenBtn.href = externalUrl;
+        extOpenBtn.style.display = "inline-block";
+      } else {
+        extOpenBtn.style.display = "none";
+      }
+    }
+
+    mainTabBtn.addEventListener("click", () => {
+      activateTab(mainTabBtn, previewFrame, null);
+    });
+
+    function openInPreviewTab(url, label) {
+      const tab = document.createElement("div");
+      tab.className = "browser-tab";
+      tab.title = url;
+
+      const icon = document.createElement("span");
+      icon.textContent = "🌐";
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "tab-title-text";
+      titleSpan.textContent = label || url;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "tab-close";
+      closeBtn.textContent = "×";
+      closeBtn.title = "ট্যাব বন্ধ করুন";
+
+      const frame = document.createElement("iframe");
+      frame.className = "preview-frame";
+      frame.src = url;
+      frame.title = label || url;
+
+      tab.appendChild(icon);
+      tab.appendChild(titleSpan);
+      tab.appendChild(closeBtn);
+
+      browserTabBar.insertBefore(tab, extOpenBtn);
+      previewStack.appendChild(frame);
+
+      tab.addEventListener("click", (e) => {
+        if (e.target !== closeBtn) {
+          activateTab(tab, frame, url);
+        }
+      });
+
+      closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasActive = tab.classList.contains("active");
+        tab.remove();
+        frame.remove();
+        if (wasActive) {
+          activateTab(mainTabBtn, previewFrame, null);
+        }
+      });
+
+      activateTab(tab, frame, url);
+    }
+
     previewFrame.addEventListener("load", () => {
       try {
-        const docTitle = previewFrame.contentDocument?.title?.trim();
+        const doc = previewFrame.contentDocument;
+        const docTitle = doc?.title?.trim();
         pageTitleDisplay.textContent = docTitle || "Untitled Page";
+
+        // target="_blank" লিংক প্রিভিউর ভেতরের নতুন ট্যাবে ওপেন করা
+        if (doc) {
+          doc.addEventListener("click", (e) => {
+            const link = e.target.closest("a");
+            if (link && link.getAttribute("href")) {
+              const target = (link.getAttribute("target") || "").toLowerCase();
+              const href = link.href;
+              if (target === "_blank" && /^https?:/i.test(href)) {
+                e.preventDefault();
+                openInPreviewTab(href, link.textContent.trim() || href);
+              }
+            }
+          });
+        }
       } catch (err) {
         pageTitleDisplay.textContent = "Untitled Page";
       }
@@ -547,6 +680,7 @@
       }
 
       previewFrame.srcdoc = html;
+      activateTab(mainTabBtn, previewFrame, null);
     }
 
     function applySuggestion(replaceStart, replaceEnd, insertText, cursorOffsetFromEnd) {
