@@ -119,6 +119,7 @@
       display: flex;
       flex-direction: column;
       border-right: 1px solid var(--border);
+      min-width: 0;
     }
 
     .pane:last-child { border-right: none; }
@@ -136,7 +137,43 @@
       align-items: center;
     }
 
-    /* মিনি ব্রাউজার ট্যাব বার */
+    .suggestion-bar {
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+    }
+
+    .suggestion-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .chip {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .chip:hover, .chip:active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
     .browser-tab-bar {
       background: #e2e8f0;
       padding: 6px 10px 0 10px;
@@ -206,7 +243,7 @@
     @media (max-width: 768px) {
       .workspace {
         grid-template-columns: 1fr;
-        grid-template-rows: 340px 360px;
+        grid-template-rows: 360px 360px;
       }
       .pane {
         border-right: none;
@@ -235,7 +272,7 @@
 
   <div class="lesson-bar">
     <div id="lessonNote">লোড হচ্ছে...</div>
-    <div style="color: var(--accent); font-size: 0.82rem;">টিপস: কোড পরিবর্তন করলে ডানদিকে সাথে সাথেই আউটপুট দেখা যাবে।</div>
+    <div style="color: var(--accent); font-size: 0.82rem;">টিপস: ট্যাগ লিখলে ওপরে সাজেশন আসবে, ট্যাপ করলেই কোড বসে যাবে।</div>
   </div>
 
   <main class="workspace">
@@ -244,7 +281,10 @@
         <span>HTML কোড এডিটর</span>
         <span>index.html</span>
       </div>
-      <textarea id="codeEditor" spellcheck="false"></textarea>
+      <div class="suggestion-bar" id="suggestionBar">
+        <span class="suggestion-label">সাজেশন:</span>
+      </div>
+      <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
     </section>
 
     <section class="pane">
@@ -367,7 +407,7 @@
       {
         id: "link-image",
         title: "৫. হাইপারলিংক ও ইমেজ ট্যাগ",
-        note: "বিষয়: <a> ট্যাগ দিয়ে লিংক তৈরি এবং <img> ট্যাগের alt অ্যাট্রিবিউট।",
+        note: "বিষয়: <a> ট্যাগ দিয়ে লিংক তৈরি এবং <img> ট্যাগের src ও alt অ্যাট্রিবিউট।",
         code: `<!DOCTYPE html>
 <html>
 <head>
@@ -378,11 +418,92 @@
   <p>ভিজিট করো: 
     <a href="https://www.google.com" target="_blank">গুগল সার্চ</a>
   </p>
-  <p>ছবি দেখানোর ট্যাগ (src-এ ছবির লিংক দিতে হয়):</p>
+  <p>ছবি দেখানোর ট্যাগ (images ফোল্ডারে ছবি রাখলে src="images/flower.jpg" দিলেই হবে):</p>
   <img src="https://via.placeholder.com/240x100?text=Success+Byte+Academy" alt="Academy Banner">
 </body>
 </html>`
       }
+    ];
+
+    const VOID_TAGS = new Set([
+      "area", "base", "br", "col", "embed", "hr", "img",
+      "input", "link", "meta", "param", "source", "track", "wbr"
+    ]);
+
+    const TAG_SNIPPETS = [
+      { key: "a", label: '<a href="..." target="_blank">', insert: '<a href="https://" target="_blank">লিংক</a>', cursorOffsetFromEnd: 4 },
+      { key: "img", label: '<img src="images/..." alt="...">', insert: '<img src="images/" alt="ছবি" width="200">', cursorOffsetFromEnd: 23 },
+      { key: "p", label: "<p>...</p>", insert: "<p></p>", cursorOffsetFromEnd: 4 },
+      { key: "h1", label: "<h1>...</h1>", insert: "<h1></h1>", cursorOffsetFromEnd: 5 },
+      { key: "h2", label: "<h2>...</h2>", insert: "<h2></h2>", cursorOffsetFromEnd: 5 },
+      { key: "br", label: "<br>", insert: "<br>", cursorOffsetFromEnd: 0 },
+      { key: "hr", label: "<hr>", insert: "<hr>", cursorOffsetFromEnd: 0 },
+      { key: "b", label: "<b>...</b>", insert: "<b></b>", cursorOffsetFromEnd: 4 },
+      { key: "i", label: "<i>...</i>", insert: "<i></i>", cursorOffsetFromEnd: 4 },
+      { key: "u", label: "<u>...</u>", insert: "<u></u>", cursorOffsetFromEnd: 4 },
+      { key: "sup", label: "<sup>...</sup>", insert: "<sup></sup>", cursorOffsetFromEnd: 6 },
+      { key: "sub", label: "<sub>...</sub>", insert: "<sub></sub>", cursorOffsetFromEnd: 6 },
+      { key: "table", label: '<table border="1">', insert: '<table border="1">\n  <tr>\n    <th></th>\n  </tr>\n</table>', cursorOffsetFromEnd: 22 },
+      { key: "tr", label: "<tr>...</tr>", insert: "<tr></tr>", cursorOffsetFromEnd: 5 },
+      { key: "th", label: "<th>...</th>", insert: "<th></th>", cursorOffsetFromEnd: 5 },
+      { key: "td", label: "<td>...</td>", insert: "<td></td>", cursorOffsetFromEnd: 5 },
+      { key: "ol", label: '<ol type="1">', insert: '<ol type="1">\n  <li></li>\n</ol>', cursorOffsetFromEnd: 11 },
+      { key: "ul", label: '<ul type="disc">', insert: '<ul type="disc">\n  <li></li>\n</ul>', cursorOffsetFromEnd: 11 },
+      { key: "li", label: "<li>...</li>", insert: "<li></li>", cursorOffsetFromEnd: 5 }
+    ];
+
+    const ATTR_SUGGESTIONS = {
+      a: [
+        { label: 'href="https://"', insert: 'href="https://"', cursorOffsetFromEnd: 1 },
+        { label: 'target="_blank" (নতুন ট্যাব)', insert: 'target="_blank"', cursorOffsetFromEnd: 0 },
+        { label: 'target="_self" (একই ট্যাব)', insert: 'target="_self"', cursorOffsetFromEnd: 0 },
+        { label: 'title="..."', insert: 'title=""', cursorOffsetFromEnd: 1 }
+      ],
+      img: [
+        { label: 'src="images/"', insert: 'src="images/"', cursorOffsetFromEnd: 1 },
+        { label: 'src="https://"', insert: 'src="https://"', cursorOffsetFromEnd: 1 },
+        { label: 'alt="..."', insert: 'alt=""', cursorOffsetFromEnd: 1 },
+        { label: 'width="200"', insert: 'width="200"', cursorOffsetFromEnd: 0 },
+        { label: 'height="150"', insert: 'height="150"', cursorOffsetFromEnd: 0 }
+      ],
+      table: [
+        { label: 'border="1"', insert: 'border="1"', cursorOffsetFromEnd: 0 },
+        { label: 'cellpadding="8"', insert: 'cellpadding="8"', cursorOffsetFromEnd: 0 },
+        { label: 'cellspacing="0"', insert: 'cellspacing="0"', cursorOffsetFromEnd: 0 },
+        { label: 'width="100%"', insert: 'width="100%"', cursorOffsetFromEnd: 0 }
+      ],
+      td: [
+        { label: 'colspan="2"', insert: 'colspan="2"', cursorOffsetFromEnd: 0 },
+        { label: 'rowspan="2"', insert: 'rowspan="2"', cursorOffsetFromEnd: 0 },
+        { label: 'align="center"', insert: 'align="center"', cursorOffsetFromEnd: 0 }
+      ],
+      th: [
+        { label: 'colspan="2"', insert: 'colspan="2"', cursorOffsetFromEnd: 0 },
+        { label: 'rowspan="2"', insert: 'rowspan="2"', cursorOffsetFromEnd: 0 },
+        { label: 'align="center"', insert: 'align="center"', cursorOffsetFromEnd: 0 }
+      ],
+      ol: [
+        { label: 'type="1"', insert: 'type="1"', cursorOffsetFromEnd: 0 },
+        { label: 'type="A"', insert: 'type="A"', cursorOffsetFromEnd: 0 },
+        { label: 'type="a"', insert: 'type="a"', cursorOffsetFromEnd: 0 },
+        { label: 'type="I"', insert: 'type="I"', cursorOffsetFromEnd: 0 },
+        { label: 'start="1"', insert: 'start="1"', cursorOffsetFromEnd: 0 }
+      ],
+      ul: [
+        { label: 'type="disc"', insert: 'type="disc"', cursorOffsetFromEnd: 0 },
+        { label: 'type="circle"', insert: 'type="circle"', cursorOffsetFromEnd: 0 },
+        { label: 'type="square"', insert: 'type="square"', cursorOffsetFromEnd: 0 }
+      ],
+      font: [
+        { label: 'color="red"', insert: 'color="red"', cursorOffsetFromEnd: 0 },
+        { label: 'size="5"', insert: 'size="5"', cursorOffsetFromEnd: 0 },
+        { label: 'face="Arial"', insert: 'face="Arial"', cursorOffsetFromEnd: 0 }
+      ]
+    };
+
+    const COMMON_ATTRS = [
+      { label: 'style="..."', insert: 'style=""', cursorOffsetFromEnd: 1 },
+      { label: 'align="center"', insert: 'align="center"', cursorOffsetFromEnd: 0 }
     ];
 
     const lessonSelect = document.getElementById("lessonSelect");
@@ -390,11 +511,13 @@
     const codeEditor = document.getElementById("codeEditor");
     const previewFrame = document.getElementById("previewFrame");
     const pageTitleDisplay = document.getElementById("pageTitleDisplay");
+    const suggestionBar = document.getElementById("suggestionBar");
     const runBtn = document.getElementById("runBtn");
     const resetBtn = document.getElementById("resetBtn");
     const copyBtn = document.getElementById("copyBtn");
 
     let currentLesson = LESSONS[0];
+    let prevValue = "";
 
     LESSONS.forEach((lesson, index) => {
       const opt = document.createElement("option");
@@ -413,23 +536,140 @@
     });
 
     function runCode() {
-      previewFrame.srcdoc = codeEditor.value;
+      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, "");
+      const baseTag = `<base href="${baseUrl}">`;
+      let html = codeEditor.value;
+
+      if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/<head[^>]*>/i, (match) => `${match}\n  ${baseTag}`);
+      } else {
+        html = `${baseTag}\n${html}`;
+      }
+
+      previewFrame.srcdoc = html;
+    }
+
+    function applySuggestion(replaceStart, replaceEnd, insertText, cursorOffsetFromEnd) {
+      const val = codeEditor.value;
+      const before = val.slice(0, replaceStart);
+      const after = val.slice(replaceEnd);
+      codeEditor.value = before + insertText + after;
+      const newCursor = before.length + insertText.length - cursorOffsetFromEnd;
+      codeEditor.focus();
+      codeEditor.setSelectionRange(newCursor, newCursor);
+      prevValue = codeEditor.value;
+      runCode();
+      updateSuggestions();
+    }
+
+    function updateSuggestions() {
+      const pos = codeEditor.selectionStart;
+      const before = codeEditor.value.slice(0, pos);
+      const lastOpen = before.lastIndexOf("<");
+      const lastClose = before.lastIndexOf(">");
+
+      let items = [];
+      let replaceStart = pos;
+      let replaceEnd = pos;
+
+      if (lastOpen > lastClose) {
+        const tagText = before.slice(lastOpen + 1);
+        if (!tagText.startsWith("/")) {
+          if (!/\s/.test(tagText)) {
+            const q = tagText.toLowerCase();
+            replaceStart = lastOpen;
+            const matchedTags = TAG_SNIPPETS.filter(t => t.key.startsWith(q));
+            items = matchedTags.map(t => ({
+              label: t.label,
+              onClick: () => applySuggestion(replaceStart, replaceEnd, t.insert, t.cursorOffsetFromEnd)
+            }));
+
+            if (ATTR_SUGGESTIONS[q]) {
+              ATTR_SUGGESTIONS[q].forEach(attr => {
+                items.push({
+                  label: attr.label,
+                  onClick: () => applySuggestion(pos, pos, " " + attr.insert, attr.cursorOffsetFromEnd)
+                });
+              });
+            }
+          } else {
+            const tagName = tagText.trim().split(/\s+/)[0].toLowerCase();
+            const spaceMatch = tagText.match(/\s([^\s]*)$/);
+            const partialAttr = spaceMatch ? spaceMatch[1].toLowerCase() : "";
+            replaceStart = pos - partialAttr.length;
+
+            const pool = [...(ATTR_SUGGESTIONS[tagName] || []), ...COMMON_ATTRS];
+            const filtered = pool.filter(a => a.insert.toLowerCase().startsWith(partialAttr));
+            items = (filtered.length ? filtered : pool).map(attr => ({
+              label: attr.label,
+              onClick: () => applySuggestion(replaceStart, replaceEnd, attr.insert, attr.cursorOffsetFromEnd)
+            }));
+          }
+        }
+      }
+
+      if (items.length === 0) {
+        items = TAG_SNIPPETS.slice(0, 8).map(t => ({
+          label: t.label,
+          onClick: () => applySuggestion(pos, pos, t.insert, t.cursorOffsetFromEnd)
+        }));
+      }
+
+      suggestionBar.innerHTML = '<span class="suggestion-label">সাজেশন:</span>';
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = item.label;
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", item.onClick);
+        suggestionBar.appendChild(btn);
+      });
+    }
+
+    function handleAutoClose() {
+      const val = codeEditor.value;
+      const pos = codeEditor.selectionStart;
+
+      if (val.length === prevValue.length + 1 && val[pos - 1] === ">") {
+        const before = val.slice(0, pos);
+        const match = before.match(/<([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?>$/);
+        if (match && !before.endsWith("/>")) {
+          const tagName = match[1].toLowerCase();
+          if (!VOID_TAGS.has(tagName)) {
+            const closing = `</${match[1]}>`;
+            codeEditor.value = val.slice(0, pos) + closing + val.slice(pos);
+            codeEditor.setSelectionRange(pos, pos);
+          }
+        }
+      }
+      prevValue = codeEditor.value;
     }
 
     function loadLesson(index) {
       currentLesson = LESSONS[index];
       lessonNote.textContent = currentLesson.note;
       codeEditor.value = currentLesson.code;
+      prevValue = codeEditor.value;
       runCode();
+      updateSuggestions();
     }
 
     lessonSelect.addEventListener("change", (e) => loadLesson(e.target.value));
-    codeEditor.addEventListener("input", runCode);
+    codeEditor.addEventListener("input", () => {
+      handleAutoClose();
+      runCode();
+      updateSuggestions();
+    });
+    codeEditor.addEventListener("click", updateSuggestions);
+    codeEditor.addEventListener("keyup", updateSuggestions);
     runBtn.addEventListener("click", runCode);
 
     resetBtn.addEventListener("click", () => {
       codeEditor.value = currentLesson.code;
+      prevValue = codeEditor.value;
       runCode();
+      updateSuggestions();
     });
 
     copyBtn.addEventListener("click", async () => {
@@ -446,6 +686,7 @@
         const end = codeEditor.selectionEnd;
         codeEditor.value = codeEditor.value.substring(0, start) + "  " + codeEditor.value.substring(end);
         codeEditor.selectionStart = codeEditor.selectionEnd = start + 2;
+        prevValue = codeEditor.value;
       }
     });
 
